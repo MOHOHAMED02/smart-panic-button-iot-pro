@@ -14,7 +14,7 @@
 // ---------- הגדרות רשת ----------
 const char* ssid             = "Shibli";      
 const char* password         = "012345678";     
-const char* websocket_server = "10.0.0.4";  // <-- ضعي هذا الرقم بالضبط بدلاً من القديم
+const char* websocket_server = "10.0.0.4";  
 const int   websocket_port   = 3000;
 const char* websocket_path   = "/";
 
