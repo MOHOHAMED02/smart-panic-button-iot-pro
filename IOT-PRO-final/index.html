@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מערכת לחצן מצוקה חכמה</title>
+  <!--
+    שם מלא:`מוחמד שבלי
+   
+  -->
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      text-align: center;
+      padding-top: 40px;
+      margin: 0;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    .card {
+      background: white;
+      max-width: 420px;
+      margin: 30px auto;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    }
+
+    #status {
+      font-size: 2.2em;
+      font-weight: bold;
+      margin: 20px 0;
+      padding: 20px;
+      border-radius: 12px;
+      transition: 0.3s;
+    }
+
+    /* מצבים */
+    .waiting {
+      color: #666;
+      background-color: #e9ecef;
+    }
+
+    .normal {
+      color: #1a7f37;
+      background-color: #d4f7dc;
+    }
+
+    .alert {
+      color: white;
+      background-color: #d32f2f;
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    .neutralized {
+      color: #8a5a00;
+      background-color: #fff0c2;
+    }
+
+    .offline {
+      color: #555;
+      background-color: #ddd;
+    }
+
+    @keyframes pulse {
+      from {
+        transform: scale(1);
+      }
+
+      to {
+        transform: scale(1.05);
+      }
+    }
+
+    #deviceInfo {
+      color: #777;
+      font-size: 0.95em;
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 15px 40px;
+      font-size: 1.2em;
+      background-color: #d32f2f;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #a02020;
+    }
+
+    button:disabled {
+      background-color: #bbb;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+<h1>
+  מערכת לחצן מצוקה - סטטוס בזמן אמת
+</h1>
+
+<div class="card">
+  <div id="status" class="waiting">
+    ממתין...
+  </div>
+
+  <div id="deviceInfo">
+    מזהה מכשיר: ---
+  </div>
+
+  <button id="cancelBtn" disabled>
+    ביטול מצוקה
+  </button>
+</div>
+
+<script>
+const statusDiv = document.getElementById("status");
+const deviceInfo = document.getElementById("deviceInfo");
+const cancelBtn = document.getElementById("cancelBtn");
+
+// תרגום מצבים
+const statusMap = {
+
+  NORMAL: {
+    text: "שגרה",
+    css: "normal"
+  },
+
+  ALERT: {
+    text: "מצוקה!",
+    css: "alert"
+  },
+
+  NEUTRALIZED: {
+    text: "מנוטרל",
+    css: "neutralized"
+  },
+
+  OFFLINE: {
+    text: "המכשיר מנותק",
+    css: "offline"
+  }
+};
+
+// מצב המתנה
+function setWaiting(message) {
+
+  statusDiv.textContent = message;
+  statusDiv.className = "waiting";
+  cancelBtn.disabled = true;
+
+}
+
+// התחברות WebSocket
+const socket = new WebSocket(
+  "ws://" + location.host + "/status"
+);
+
+socket.onopen = () => {
+  console.log("Connected to server");
+  setWaiting(
+    "ממתין לנתונים מהמכשיר..."
+  );
+};
+
+socket.onmessage = (event) => {
+  try {
+    const data = JSON.parse(event.data);
+    console.log(
+      "Received:",
+      data
+    );
+    if(data.status && statusMap[data.status]) {
+      const current = statusMap[data.status];
+      statusDiv.textContent = current.text;
+      statusDiv.className = current.css;
+      // פעיל רק במצב מצוקה
+
+      cancelBtn.disabled =
+        (data.status !== "ALERT");
+    }
+    if(data.device_id) {
+      deviceInfo.textContent =
+        "מזהה מכשיר: " + data.device_id;
+    }
+  }
+  catch(error) {
+    console.log(
+      "Invalid JSON:",
+      event.data
+    );
+  }
+};
+
+socket.onclose = () => {
+  console.log(
+    "Connection closed"
+  );
+
+  setWaiting(
+    "ממתין... החיבור לשרת נותק"
+  );
+};
+
+socket.onerror = (error) => {
+  console.error(
+    "WebSocket error:",
+    error
+  );
+};
+
+// ביטול מצוקה - רק דרך האתר
+cancelBtn.onclick = () => {
+  if(socket.readyState === WebSocket.OPEN) {
+
+    socket.send(
+      JSON.stringify({
+        command: "cancel"
+      })
+    );
+
+    console.log(
+      "Cancel command sent"
+    );
+  }
+};
+</script>
+</body>
+</html>
