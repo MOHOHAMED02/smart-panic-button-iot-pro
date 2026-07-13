@@ -1,2 +1,1 @@
-﻿# smart-panic-button-iot-pro (לחצן מצוקה
- )
+﻿# smart-panic-button-iot-pro (לחצן מצוקה)
